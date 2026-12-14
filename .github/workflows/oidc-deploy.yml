@@ -1,0 +1,38 @@
+name: Week 9 GuardDuty Lambda OIDC Deployment
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials using OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::325657596892:role/DevOpsEngineer
+          aws-region: eu-west-2
+          role-session-name: Week9GitHubOIDCDeploy
+
+      - name: Package Lambda
+        run: |
+          cp src/lambda/capstone-guardduty-response.py capstone_guardduty_response.py
+          zip -j capstone-guardduty-response.zip capstone_guardduty_response.py
+
+      - name: Deploy Lambda
+        run: |
+          aws lambda update-function-code \
+            --function-name week9-guardduty-response \
+            --zip-file fileb://capstone-guardduty-response.zip \
+            --region eu-west-2
